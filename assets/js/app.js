@@ -33,9 +33,16 @@ const liveSocket = new LiveSocket("/live", Socket, {
 })
 
 // Show progress bar on live navigation and form submits
-topbar.config({barColors: {0: "#29d"}, shadowColor: "rgba(0, 0, 0, .3)"})
+topbar.config({barColors: {0: "#2f5fb3"}, shadowColor: "rgba(0, 0, 0, .3)"})
 window.addEventListener("phx:page-loading-start", _info => topbar.show(300))
 window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
+
+// The server asks for a form to be emptied once it has kept what was typed,
+// so the next entry can be typed straight away without losing focus.
+window.addEventListener("phx:reset-form", ({detail}) => {
+  const form = document.getElementById(detail.id)
+  if (form) form.reset()
+})
 
 // connect if there are any LiveViews on the page
 liveSocket.connect()

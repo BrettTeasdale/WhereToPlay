@@ -17,7 +17,12 @@ defmodule WheretoplayWeb.Router do
   scope "/", WheretoplayWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
+    live_session :navigator do
+      live "/", ProjectLive.Index
+      live "/projects/:id", ProjectLive.Set
+      live "/projects/:id/attractiveness", ProjectLive.Attractiveness
+      live "/projects/:id/focus", ProjectLive.Focus
+    end
   end
 
   # Other scopes may use custom stacks.
