@@ -55,6 +55,7 @@ config :spark,
 
 config :wheretoplay,
   ecto_repos: [Wheretoplay.Repo],
+  ash_domains: [Wheretoplay.Navigator],
   generators: [timestamp_type: :utc_datetime, binary_id: true]
 
 # Configure the endpoint
