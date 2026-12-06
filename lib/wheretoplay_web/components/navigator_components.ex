@@ -1,8 +1,8 @@
 defmodule WheretoplayWeb.NavigatorComponents do
   @moduledoc """
-  The pieces the project pages share: the project header with its three
-  steps, the numbered note that stands for a market opportunity, and the
-  segmented control used for every rating.
+  The pieces the project pages share: the project header with its steps,
+  the numbered note that stands for a market opportunity, and the segmented
+  control used for every rating.
   """
   use Phoenix.Component
 
@@ -13,23 +13,31 @@ defmodule WheretoplayWeb.NavigatorComponents do
 
   import WheretoplayWeb.CoreComponents, only: [icon: 1]
 
+  alias Wheretoplay.Navigator.Attractiveness
   alias Wheretoplay.Navigator.Workspace
 
   @doc """
   The frame of a project page: the way back to the projects, the project's
-  name and description, both edited in place, and the three worksheets as
-  steps.
+  name and description, both edited in place, and the worksheets as steps.
+  Worksheet 2 is two of them, 2a and 2b: the preliminary assessment and the
+  one after customer research.
 
   `rev` goes into the ids of the name and description forms, so that raising
   it puts the stored values back after an edit was turned down.
   """
   attr :workspace, Workspace, required: true
-  attr :step, :atom, values: [:set, :attractiveness, :focus], required: true
+  attr :step, :atom, values: [:set, :preliminary, :researched, :focus], required: true
   attr :rev, :integer, default: 0
   slot :inner_block, required: true
 
   def project_shell(assigns) do
     entries = assigns.workspace.entries
+    project = assigns.workspace.project
+
+    on_the_map = fn stage ->
+      placed = Enum.count(entries, &Attractiveness.cell(Map.fetch!(&1.assessments, stage)))
+      "#{placed} of #{length(entries)} on the map"
+    end
 
     assigns =
       assign(assigns,
@@ -42,11 +50,18 @@ defmodule WheretoplayWeb.NavigatorComponents do
             path: ~p"/projects/#{assigns.workspace.project.id}"
           },
           %{
-            key: :attractiveness,
-            number: 2,
-            title: "Attractiveness",
-            status: "#{Enum.count(entries, & &1.quadrant)} of #{length(entries)} on the map",
-            path: ~p"/projects/#{assigns.workspace.project.id}/attractiveness"
+            key: :preliminary,
+            number: "2a",
+            title: "Preliminary attractiveness",
+            status: on_the_map.(:preliminary),
+            path: attractiveness_path(project, :preliminary)
+          },
+          %{
+            key: :researched,
+            number: "2b",
+            title: "Attractiveness after research",
+            status: on_the_map.(:researched),
+            path: attractiveness_path(project, :researched)
           },
           %{
             key: :focus,
@@ -101,7 +116,7 @@ defmodule WheretoplayWeb.NavigatorComponents do
 
       <nav
         aria-label="Worksheets"
-        class="mt-3 grid gap-1 rounded-lg border border-base-300 bg-base-100 p-1 sm:grid-cols-3"
+        class="mt-3 grid gap-1 rounded-lg border border-base-300 bg-base-100 p-1 sm:grid-cols-2 lg:grid-cols-4"
       >
         <.link
           :for={step <- @steps}
@@ -117,7 +132,7 @@ defmodule WheretoplayWeb.NavigatorComponents do
           ]}
         >
           <span class={[
-            "grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold",
+            "grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold",
             if(step.key == @step,
               do: "bg-primary-content/20",
               else: "bg-base-200 text-base-content/70"
@@ -141,6 +156,18 @@ defmodule WheretoplayWeb.NavigatorComponents do
     {render_slot(@inner_block)}
     """
   end
+
+  @doc """
+  The address of the page that takes worksheet 2 through a stage, with any
+  query given.
+  """
+  def attractiveness_path(project, stage, query \\ [])
+
+  def attractiveness_path(project, :preliminary, query),
+    do: ~p"/projects/#{project.id}/attractiveness?#{query}"
+
+  def attractiveness_path(project, :researched, query),
+    do: ~p"/projects/#{project.id}/attractiveness/after-research?#{query}"
 
   defp in_the_set(1), do: "1 opportunity in the set"
   defp in_the_set(count), do: "#{count} opportunities in the set"
@@ -183,16 +210,27 @@ defmodule WheretoplayWeb.NavigatorComponents do
   """
   attr :number, :integer, required: true
   attr :primary, :boolean, default: false
+
+  attr :ghost, :boolean,
+    default: false,
+    doc: "drawn in outline, for a place the opportunity no longer holds"
+
   attr :class, :any, default: nil
 
   def marker(assigns) do
     ~H"""
     <span class={[
-      "grid size-6 shrink-0 place-items-center rounded-[3px] text-xs font-bold shadow-sm",
-      if(@primary,
-        do: "bg-primary text-primary-content",
-        else: "bg-sky-200 text-sky-950 ring-1 ring-sky-300 dark:bg-sky-300 dark:ring-sky-200"
-      ),
+      "grid size-6 shrink-0 place-items-center rounded-[3px] text-xs font-bold",
+      cond do
+        @ghost ->
+          "border border-dashed border-base-content/60 bg-base-100/60 text-base-content/70"
+
+        @primary ->
+          "bg-primary text-primary-content shadow-sm"
+
+        true ->
+          "bg-sky-200 text-sky-950 shadow-sm ring-1 ring-sky-300 dark:bg-sky-300 dark:ring-sky-200"
+      end,
       @class
     ]}>
       {@number}

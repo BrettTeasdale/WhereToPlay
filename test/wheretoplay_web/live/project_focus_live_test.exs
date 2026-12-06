@@ -21,8 +21,8 @@ defmodule WheretoplayWeb.ProjectFocusLiveTest do
 
   test "the most attractive opportunity is offered first as the primary", %{conn: conn} do
     {project, [dull, bright]} = project_with_set(["Power plants", "Mines"])
-    Navigator.rate_opportunity!(dull, %{overall_potential: :low, overall_challenge: :high})
-    Navigator.rate_opportunity!(bright, %{overall_potential: :high, overall_challenge: :low})
+    rate!(dull, %{overall_potential: :low, overall_challenge: :high})
+    rate!(bright, %{overall_potential: :high, overall_challenge: :low})
 
     {:ok, view, _html} = live(conn, ~p"/projects/#{project.id}/focus")
 
@@ -37,6 +37,18 @@ defmodule WheretoplayWeb.ProjectFocusLiveTest do
     refute has_element?(view, "#option-#{bright.id}")
     assert has_element?(view, "#check-primary[data-done=true]")
     assert has_element?(view, "#step-focus", "Primary chosen")
+  end
+
+  test "customer research reorders what is offered as the primary", %{conn: conn} do
+    {project, [first, second]} = project_with_set(["Power plants", "Mines"])
+    rate!(first, %{overall_potential: :high, overall_challenge: :low})
+    rate!(second, %{overall_potential: :mid, overall_challenge: :low})
+    rate!(first, :researched, %{overall_potential: :low, overall_challenge: :high})
+
+    {:ok, view, _html} = live(conn, ~p"/projects/#{project.id}/focus")
+
+    assert has_element?(view, "#primary-picker li:first-child #make-primary-#{second.id}")
+    assert has_element?(view, "#primary-picker li:last-child", "Questionable")
   end
 
   test "an option kept open as a backup is pinned on the backup side of the board", %{conn: conn} do

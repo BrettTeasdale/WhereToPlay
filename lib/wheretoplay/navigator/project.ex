@@ -29,7 +29,7 @@ defmodule Wheretoplay.Navigator.Project do
                 load: [
                   abilities: [],
                   applications: [:customers],
-                  opportunities: [:potential, :challenge]
+                  opportunities: [assessments: [:potential, :challenge]]
                 ]
               )
     end

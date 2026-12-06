@@ -4,6 +4,10 @@ defmodule Wheretoplay.NavigatorTest do
   import Wheretoplay.Fixtures
 
   alias Wheretoplay.Navigator
+  alias Wheretoplay.Navigator.Workspace
+
+  defp assessment(opportunity, stage),
+    do: Navigator.get_assessment!(opportunity.id, stage, load: [:potential, :challenge])
 
   defp project_with_opportunities(names) do
     {project, opportunities} = project_with_set(names)
@@ -59,29 +63,93 @@ defmodule Wheretoplay.NavigatorTest do
 
   describe "overall ratings" do
     test "follow the three factors once all are rated" do
-      {project, _application, [opportunity]} = project_with_opportunities(["Utilities"])
+      {_project, _application, [opportunity]} = project_with_opportunities(["Utilities"])
 
-      Navigator.rate_opportunity!(opportunity, %{compelling_reason: :high, market_volume: :high})
-      assert [%{potential: nil}] = Navigator.get_workspace!(project.id).opportunities
+      rate!(opportunity, %{compelling_reason: :high, market_volume: :high})
+      assert %{potential: nil} = assessment(opportunity, :preliminary)
 
-      opportunity = Navigator.get_opportunity!(opportunity.id)
-      Navigator.rate_opportunity!(opportunity, %{economic_viability: :mid})
-
-      assert [%{potential: :high, challenge: nil}] =
-               Navigator.get_workspace!(project.id).opportunities
+      rate!(opportunity, %{economic_viability: :mid})
+      assert %{potential: :high, challenge: nil} = assessment(opportunity, :preliminary)
     end
 
     test "can be set by hand, against what the factors say" do
-      {project, _application, [opportunity]} = project_with_opportunities(["Utilities"])
+      {_project, _application, [opportunity]} = project_with_opportunities(["Utilities"])
 
-      Navigator.rate_opportunity!(opportunity, %{
+      rate!(opportunity, %{
         implementation_obstacles: :low,
         time_to_revenue: :low,
         external_risks: :low,
         overall_challenge: :super_high
       })
 
-      assert [%{challenge: :super_high}] = Navigator.get_workspace!(project.id).opportunities
+      assert %{challenge: :super_high} = assessment(opportunity, :preliminary)
+    end
+  end
+
+  describe "the two assessments" do
+    test "an opportunity has both from the moment it enters the set" do
+      {project, _application, [_opportunity]} = project_with_opportunities(["Utilities"])
+
+      assert [%{assessments: assessments}] = Navigator.get_workspace!(project.id).opportunities
+      assert Enum.sort(Enum.map(assessments, & &1.stage)) == [:preliminary, :researched]
+    end
+
+    test "are rated apart" do
+      {_project, _application, [opportunity]} = project_with_opportunities(["Utilities"])
+
+      rate!(opportunity, :preliminary, %{market_volume: :high, market_volume_notes: "Analysts"})
+      rate!(opportunity, :researched, %{market_volume: :low})
+
+      assert %{market_volume: :high, market_volume_notes: "Analysts"} =
+               assessment(opportunity, :preliminary)
+
+      assert %{market_volume: :low, market_volume_notes: nil} =
+               assessment(opportunity, :researched)
+    end
+
+    test "the one after customer research can start from the preliminary ratings" do
+      {_project, _application, [opportunity]} = project_with_opportunities(["Utilities"])
+
+      rate!(opportunity, %{
+        compelling_reason: :high,
+        compelling_reason_notes: "Regulation is coming",
+        overall_potential: :super_high
+      })
+
+      opportunity |> assessment(:researched) |> Navigator.start_from_preliminary!()
+
+      assert %{
+               compelling_reason: :high,
+               compelling_reason_notes: nil,
+               overall_potential: :super_high
+             } = assessment(opportunity, :researched)
+    end
+
+    test "the preliminary one has nothing to start from" do
+      {_project, _application, [opportunity]} = project_with_opportunities(["Utilities"])
+
+      assert {:error, %Ash.Error.Invalid{}} =
+               opportunity |> assessment(:preliminary) |> Navigator.start_from_preliminary()
+    end
+
+    test "an opportunity stands on the one after research once that is on the map" do
+      {project, _application, [opportunity]} = project_with_opportunities(["Utilities"])
+      entry = fn -> hd(Workspace.load!(project.id).entries) end
+
+      rate!(opportunity, :preliminary, %{overall_potential: :high, overall_challenge: :low})
+      rate!(opportunity, :researched, %{overall_potential: :low})
+      assert %{quadrant: :gold_mine, current: %{stage: :preliminary}} = entry.()
+
+      rate!(opportunity, :researched, %{overall_challenge: :high})
+      assert %{quadrant: :questionable, current: %{stage: :researched}} = entry.()
+    end
+
+    test "leave the set with their opportunity" do
+      {_project, _application, [opportunity]} = project_with_opportunities(["Utilities"])
+
+      Navigator.remove_from_set!(opportunity)
+
+      assert {:error, _} = Navigator.get_assessment(opportunity.id, :preliminary)
     end
   end
 

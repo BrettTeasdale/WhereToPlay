@@ -64,8 +64,9 @@ defmodule WheretoplayWeb.ProjectLive.Index do
         <h1 class="text-2xl font-semibold tracking-tight">Projects</h1>
         <p class="mt-1 max-w-2xl text-sm text-base-content/70">
           Each project takes one venture or technology through the three worksheets:
-          gather its market opportunities, weigh how attractive each one is, then choose
-          where to focus and which options to keep open.
+          gather its market opportunities, weigh how attractive each one is, first from
+          what you can find out at your desk and again after customer research, then
+          choose where to focus and which options to keep open.
         </p>
 
         <.panel class="mt-5 p-4">

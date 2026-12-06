@@ -5,7 +5,9 @@ defmodule Wheretoplay.Navigator.Workspace do
   `applications` holds each application with its customers as rows in reading
   order, segments following the customer they narrow. `entries` holds the
   Market Opportunity Set: each opportunity with the application and customer
-  that make it up, and a number that stays the same on every page.
+  that make it up, a number that stays the same on every page, and its
+  assessments by stage. `current` is the assessment the opportunity stands on
+  and `quadrant` where that one places it on the Attractiveness Map.
   """
 
   alias Wheretoplay.Navigator
@@ -27,12 +29,17 @@ defmodule Wheretoplay.Navigator.Workspace do
       for %{application: application, rows: rows} <- applications,
           row <- rows,
           opportunity = opportunities[row.customer.id] do
+        assessments = Map.new(opportunity.assessments, &{&1.stage, &1})
+        current = Attractiveness.current(assessments)
+
         %{
           opportunity: opportunity,
           application: application,
           customer: row.customer,
           customer_path: row.path,
-          quadrant: Attractiveness.quadrant(opportunity.potential, opportunity.challenge)
+          assessments: assessments,
+          current: current,
+          quadrant: Attractiveness.quadrant(current)
         }
       end
       |> Enum.sort_by(&{&1.opportunity.inserted_at, &1.opportunity.id}, fn {at_a, id_a},

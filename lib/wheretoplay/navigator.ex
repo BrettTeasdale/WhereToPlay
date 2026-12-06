@@ -5,7 +5,8 @@ defmodule Wheretoplay.Navigator do
 
   Worksheet 1 lists a venture's abilities, the applications they allow and
   the customers who may need them; an application with a customer is a market
-  opportunity. Worksheet 2 rates each opportunity's potential and challenge.
+  opportunity. Worksheet 2 rates each opportunity's potential and challenge,
+  once as a preliminary assessment and again after customer research.
   Worksheet 3 picks a primary opportunity and sorts the others into backup
   and growth options.
   """
@@ -46,10 +47,16 @@ defmodule Wheretoplay.Navigator do
     resource Wheretoplay.Navigator.Opportunity do
       define :get_opportunity, action: :read, get_by: [:id]
       define :add_to_set, action: :add_to_set, args: [:customer_id]
-      define :rate_opportunity, action: :rate
       define :assess_opportunity, action: :assess
       define :make_primary, action: :make_primary
       define :remove_from_set, action: :destroy
+    end
+
+    resource Wheretoplay.Navigator.Assessment do
+      define :get_assessment, action: :read, get_by: [:opportunity_id, :stage]
+      define :start_assessment, action: :start
+      define :rate_assessment, action: :rate
+      define :start_from_preliminary, action: :start_from_preliminary
     end
   end
 end

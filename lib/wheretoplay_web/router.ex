@@ -20,7 +20,12 @@ defmodule WheretoplayWeb.Router do
     live_session :navigator do
       live "/", ProjectLive.Index
       live "/projects/:id", ProjectLive.Set
-      live "/projects/:id/attractiveness", ProjectLive.Attractiveness
+      live "/projects/:id/attractiveness", ProjectLive.Attractiveness, :preliminary
+
+      live "/projects/:id/attractiveness/after-research",
+           ProjectLive.Attractiveness,
+           :researched
+
       live "/projects/:id/focus", ProjectLive.Focus
     end
   end

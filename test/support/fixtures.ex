@@ -22,4 +22,11 @@ defmodule Wheretoplay.Fixtures do
 
     {project, opportunities}
   end
+
+  @doc "Rates an opportunity in one of its two assessments, the preliminary one unless told."
+  def rate!(opportunity, stage \\ :preliminary, ratings) do
+    opportunity.id
+    |> Navigator.get_assessment!(stage)
+    |> Navigator.rate_assessment!(ratings)
+  end
 end

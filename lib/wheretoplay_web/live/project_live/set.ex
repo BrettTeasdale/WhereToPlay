@@ -195,7 +195,8 @@ defmodule WheretoplayWeb.ProjectLive.Set do
         "This is the primary market opportunity. Taking it out of the set also clears " <>
           "what worksheet 3 holds for the other opportunities. Take it out?"
 
-      Attractiveness.rated_count(opportunity) > 0 or AgileFocus.assessed?(opportunity) ->
+      Enum.any?(Map.values(entry.assessments), &Attractiveness.rated?/1) or
+          AgileFocus.assessed?(opportunity) ->
         "Take “#{opportunity_text(entry)}” out of the set? Its ratings will be lost."
 
       true ->

@@ -1,6 +1,6 @@
 defmodule WheretoplayWeb.ProjectLive.Shell do
   @moduledoc """
-  What the three project pages have in common: reading the project when the
+  What the project pages have in common: reading the project when the
   page opens, renaming it from the header, and telling the user when a change
   was turned down.
   """

@@ -83,7 +83,7 @@ defmodule WheretoplayWeb.ProjectLive.Focus do
   end
 
   defp ranked(entries),
-    do: Enum.sort_by(entries, &{Attractiveness.rank(&1.opportunity), &1.number})
+    do: Enum.sort_by(entries, &{Attractiveness.rank(&1.current), &1.number})
 
   defp confirm_change_of_primary(workspace, entry) do
     others = Enum.reject(workspace.entries, &(&1.opportunity.id == entry.opportunity.id))
@@ -161,6 +161,8 @@ defmodule WheretoplayWeb.ProjectLive.Focus do
             <section id="primary">
               <.part_heading title="Primary market opportunity" icon="hero-flag">
                 Choose the market opportunity to focus on, based on the Attractiveness Map.
+                Each opportunity is shown where its assessment after customer research
+                places it, or where the preliminary one does until then.
               </.part_heading>
 
               <.panel :if={@primary} id="primary-chosen" class="flex flex-wrap items-center gap-3 p-3">
